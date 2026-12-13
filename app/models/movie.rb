@@ -19,7 +19,10 @@ class Movie < ApplicationRecord
     response = Faraday.get('https://api.themoviedb.org/3/search/movie', query)
     return [] unless response.success?
 
-    JSON.parse(response.body).fetch('results').map do |result|
+    results = JSON.parse(response.body).fetch('results')
+    results.select! { |result| result['original_language'] == 'en' } if query[:language] == 'en'
+
+    results.map do |result|
       new(title: result['title'], description: result['overview'],
           release_date: result['release_date'], rating: 'R')
     end

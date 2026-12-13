@@ -17,6 +17,20 @@ describe Movie, type: :model do
       expect(WebMock).to have_requested(:get, url).with(query: { api_key: 'test-key', query: 'hacker' })
     end
 
+    it 'filters by original language only when English Only is selected' do
+      results = [
+        { title: 'The Ring', original_language: 'en' },
+        { title: 'Ring', original_language: 'ja' }
+      ]
+      stub_request(:get, %r{https://api\.themoviedb\.org/3/search/movie})
+        .to_return(body: { results: results }.to_json)
+
+      english = Movie.find_in_tmdb({ title: 'Ring', language: 'en' }, 'test-key')
+      all = Movie.find_in_tmdb({ title: 'Ring', language: 'all' }, 'test-key')
+      expect(english.map(&:title)).to eq(['The Ring'])
+      expect(all.map(&:title)).to eq(['The Ring', 'Ring'])
+    end
+
     it 'maps each result to an unsaved movie' do
       movies = Movie.find_in_tmdb({ title: 'Olympics', release_year: '2000' }, 'test-key')
       expect(movies.map(&:title)).to eq(['Sydney 2000 Olympics Opening Ceremony',
