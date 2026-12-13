@@ -10,4 +10,18 @@ class Movie < ApplicationRecord
       where(rating: ratings.map(&:upcase)).order sort_by
     end
   end
+
+  def self.find_in_tmdb(search_terms, api_key = ENV['TMDB_API_KEY'])
+    query = { api_key: api_key, query: search_terms[:title] }
+    query[:year] = search_terms[:release_year] if search_terms[:release_year].present?
+    query[:language] = 'en' if search_terms[:language] == 'en'
+
+    response = Faraday.get('https://api.themoviedb.org/3/search/movie', query)
+    return [] unless response.success?
+
+    JSON.parse(response.body).fetch('results').map do |result|
+      new(title: result['title'], description: result['overview'],
+          release_date: result['release_date'], rating: 'R')
+    end
+  end
 end

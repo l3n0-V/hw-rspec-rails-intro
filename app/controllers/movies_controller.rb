@@ -28,7 +28,25 @@ class MoviesController < ApplicationController
   
     @movies = Movie.with_ratings(@ratings_to_show, @sort_by)
   end
-  
+
+  def search_tmdb
+    terms = params.permit(:title, :release_year, :language).to_h.symbolize_keys
+    return if terms.empty? && !params.key?(:commit)
+
+    if terms[:title].blank?
+      flash.now[:alert] = 'Please fill in all required fields!'
+      return
+    end
+
+    @movies = Movie.find_in_tmdb(terms)
+    flash.now[:alert] = 'No movies found with given parameters!' if @movies.empty?
+  end
+
+  def add_movie
+    movie = Movie.create!(movie_params)
+    flash[:success] = "#{movie.title} was successfully added to RottenPotatoes."
+    redirect_to search_path
+  end
 
   # GET /movies/1 or /movies/1.json
   def show
